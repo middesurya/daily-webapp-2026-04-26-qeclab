@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QECLab — Interactive Quantum Error Correction Laboratory</title>
+<style>
+:root {
+  --bg: #0a0e1a;
+  --bg2: #111827;
+  --bg3: #1a2236;
+  --fg: #e2e8f0;
+  --fg2: #94a3b8;
+  --accent: #6366f1;
+  --accent2: #818cf8;
+  --accent3: #4f46e5;
+  --success: #10b981;
+  --error: #ef4444;
+  --warn: #f59e0b;
+  --cyan: #06b6d4;
+  --pink: #ec4899;
+  --blue: #3b82f6;
+  --purple: #a855f7;
+  --radius: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: 'Inter', -apple-system, system-ui, sans-serif; overflow-x: hidden; }
+a { color: var(--accent2); text-decoration: none; }
+
+/* Header */
+.header { background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%); border-bottom: 1px solid rgba(99,102,241,0.2); padding: 20px 32px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; }
+.header h1 { font-size: 24px; font-weight: 700; background: linear-gradient(135deg, #818cf8, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.header .subtitle { font-size: 13px; color: var(--fg2); margin-top: 2px; }
+.header-badge { background: rgba(99,102,241,0.15); border: 1px solid rgba(99,102,241,0.3); padding: 4px 12px; border-radius: 20px; font-size: 12px; color: var(--accent2); }
+
+/* Navigation */
+.nav { display: flex; gap: 4px; padding: 12px 32px; background: var(--bg2); border-bottom: 1px solid rgba(255,255,255,0.05); overflow-x: auto; }
+.nav-btn { padding: 8px 16px; border-radius: 6px; border: 1px solid transparent; background: transparent; color: var(--fg2); cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap; transition: all 0.2s; }
+.nav-btn:hover { background: var(--bg3); color: var(--fg); }
+.nav-btn.active { background: var(--accent3); color: white; border-color: var(--accent); }
+
+/* Module containers */
+.module { display: none; padding: 24px 32px; min-height: calc(100vh - 130px); }
+.module.active { display: block; }
+.module-title { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+.module-desc { font-size: 14px; color: var(--fg2); margin-bottom: 20px; line-height: 1.5; }
+
+/* Panels */
+.panel { background: var(--bg2); border: 1px solid rgba(255,255,255,0.06); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.panel-title { font-size: 15px; font-weight: 600; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+.panel-title .dot { width: 8px; height: 8px; border-radius: 50%; }
+
+/* Grid layouts */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+/* Canvas */
+canvas { border-radius: var(--radius); background: var(--bg); display: block; }
+
+/* Controls */
+.controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.btn { padding: 7px 14px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: var(--bg3); color: var(--fg); cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.2s; }
+.btn:hover { background: var(--accent3); border-color: var(--accent); }
+.btn.active { background: var(--accent); color: white; }
+.btn.danger { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: #fca5a5; }
+.btn.danger:hover { background: var(--error); color: white; }
+.btn.success { background: rgba(16,185,129,0.15); border-color: rgba(16,185,129,0.3); color: #6ee7b7; }
+.btn.success:hover { background: var(--success); color: white; }
+
+.slider-group { display: flex; align-items: center; gap: 8px; }
+.slider-group label { font-size: 12px; color: var(--fg2); white-space: nowrap; }
+.slider-group input[type="range"] { width: 120px; accent-color: var(--accent); }
+.slider-group .val { font-size: 12px; color: var(--accent2); font-weight: 600; min-width: 24px; }
+
+select { padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.1); background: var(--bg3); color: var(--fg); font-size: 12px; cursor: pointer; }
+
+/* Stats */
+.stat-row { display: flex; gap: 12px; margin-bottom: 12px; }
+.stat-box { flex: 1; background: var(--bg); border-radius: 6px; padding: 12px; text-align: center; }
+.stat-box .stat-val { font-size: 22px; font-weight: 700; }
+.stat-box .stat-label { font-size: 11px; color: var(--fg2); margin-top: 2px; }
+
+/* Legend */
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 8px 0; }
+.legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--fg2); }
+.legend-dot { width: 12px; height: 12px; border-radius: 3px; }
+
+/* Info callout */
+.info-box { background: rgba(99,102,241,0.08); border: 1px solid rgba(99,102,241,0.2); border-radius: 6px; padding: 12px 16px; font-size: 13px; color: var(--fg2); line-height: 1.6; margin-bottom: 16px; }
+.info-box strong { color: var(--accent2); }
+
+/* Table */
+.data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.data-table th { text-align: left; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--fg2); font-weight: 600; font-size: 12px; }
+.data-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.data-table tr:hover td { background: rgba(99,102,241,0.05); }
+
+/* Log */
+.log { background: var(--bg); border-radius: 6px; padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 12px; max-height: 200px; overflow-y: auto; line-height: 1.7; }
+.log .step { color: var(--cyan); }
+.log .ok { color: var(--success); }
+.log .err { color: var(--error); }
+.log .warn { color: var(--warn); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+
+/* Responsive */
+@media (max-width: 900px) {
+  .grid-2, .grid-3, .grid-2-1 { grid-template-columns: 1fr; }
+  .nav { padding: 8px 16px; }
+  .module { padding: 16px; }
+  .header { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="header">
+  <div>
+    <h1>⚛ QECLab</h1>
+    <div class="subtitle">Interactive Quantum Error Correction Laboratory</div>
+  </div>
+  <div class="header-badge">Zero Dependencies • In-Browser</div>
+</div>
+
+<div class="nav">
+  <button class="nav-btn active" onclick="showModule(0)">Surface Code Builder</button>
+  <button class="nav-btn" onclick="showModule(1)">Error & Syndromes</button>
+  <button class="nav-btn" onclick="showModule(2)">Decoder Arena</button>
+  <button class="nav-btn" onclick="showModule(3)">Threshold Explorer</button>
+  <button class="nav-btn" onclick="showModule(4)">Logical Qubit</button>
+  <button class="nav-btn" onclick="showModule(5)">Code Zoo</button>
+</div>
+
+<!-- MODULE 0: Surface Code Builder -->
+<div class="module active" id="mod0">
+  <h2 class="module-title">Surface Code Builder</h2>
+  <p class="module-desc">Explore the structure of rotated surface codes — the leading architecture for fault-tolerant quantum computing. Click cells to toggle qubits and see stabilizer plaquettes form.</p>
+  <div class="grid-2-1">
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--accent)"></span>Code Lattice</div>
+        <div class="controls">
+          <label style="font-size:12px;color:var(--fg2)">Distance:</label>
+          <select id="scDist" onchange="buildSurfaceCode()">
+            <option value="3">d = 3</option>
+            <option value="5" selected>d = 5</option>
+            <option value="7">d = 7</option>
+            <option value="9">d = 9</option>
+          </select>
+          <button class="btn" onclick="buildSurfaceCode()">Reset</button>
+          <button class="btn" onclick="toggleStabilizers()">Toggle Stabilizers</button>
+        </div>
+        <canvas id="scCanvas" width="600" height="600"></canvas>
+        <div class="legend" style="margin-top:8px">
+          <div class="legend-item"><div class="legend-dot" style="background:#818cf8"></div>Data Qubit</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f472b6"></div>X-Stabilizer (Measure)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>Z-Stabilizer (Measure)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:rgba(255,255,255,0.15)"></div>Boundary</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>Code Properties</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="scN">—</div><div class="stat-label">Physical Qubits (n)</div></div>
+          <div class="stat-box"><div class="stat-val" id="scK">1</div><div class="stat-label">Logical Qubits (k)</div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="scD">—</div><div class="stat-label">Code Distance (d)</div></div>
+          <div class="stat-box"><div class="stat-val" id="scXstab">—</div><div class="stat-label">X-Stabilizers</div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="scZstab">—</div><div class="stat-label">Z-Stabilizers</div></div>
+          <div class="stat-box"><div class="stat-val" id="scRate">—</div><div class="stat-label">Encoding Rate</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--success)"></span>About Surface Codes</div>
+        <div class="info-box">
+          The <strong>rotated surface code</strong> is the most promising architecture for fault-tolerant quantum computing. It encodes <strong>1 logical qubit</strong> into <strong>d²</strong> physical qubits arranged on a 2D grid.<br><br>
+          <strong>X-stabilizers</strong> (pink) detect bit-flip (Z) errors. <strong>Z-stabilizers</strong> (green) detect phase-flip (X) errors. The code can correct up to <strong>⌊(d-1)/2⌋</strong> errors.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE 1: Error Injection & Syndrome -->
+<div class="module" id="mod1">
+  <h2 class="module-title">Error Injection & Syndrome Extraction</h2>
+  <p class="module-desc">Inject Pauli errors on data qubits and watch syndrome extraction in real-time. Pink highlights show triggered X-stabilizers (detecting Z-errors), green highlights show triggered Z-stabilizers (detecting X-errors).</p>
+  <div class="grid-2-1">
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--error)"></span>Error Injection Grid</div>
+        <div class="controls">
+          <label style="font-size:12px;color:var(--fg2)">Distance:</label>
+          <select id="errDist" onchange="initErrorModule()">
+            <option value="3">d = 3</option>
+            <option value="5" selected>d = 5</option>
+            <option value="7">d = 7</option>
+          </select>
+          <button class="btn active" id="errX" onclick="setErrType('X')">X Error (bit-flip)</button>
+          <button class="btn" id="errZ" onclick="setErrType('Z')">Z Error (phase-flip)</button>
+          <button class="btn" id="errY" onclick="setErrType('Y')">Y Error (both)</button>
+          <button class="btn danger" onclick="clearErrors()">Clear All</button>
+          <button class="btn" onclick="randomErrors()">Random Errors</button>
+        </div>
+        <canvas id="errCanvas" width="600" height="600"></canvas>
+        <div class="legend" style="margin-top:8px">
+          <div class="legend-item"><div class="legend-dot" style="background:#ef4444"></div>X Error</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#3b82f6"></div>Z Error</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f59e0b"></div>Y Error</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f472b6;border:2px solid white"></div>Triggered X-Syndrome</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#34d399;border:2px solid white"></div>Triggered Z-Syndrome</div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--warn)"></span>Syndrome Status</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="errCount" style="color:var(--error)">0</div><div class="stat-label">Total Errors</div></div>
+          <div class="stat-box"><div class="stat-val" id="synCount" style="color:var(--warn)">0</div><div class="stat-label">Syndromes Triggered</div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="correctable" style="color:var(--success)">—</div><div class="stat-label">Correctable?</div></div>
+          <div class="stat-box"><div class="stat-val" id="errWeight">0</div><div class="stat-label">Error Weight</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--pink)"></span>Syndrome Log</div>
+        <div class="log" id="synLog">Click on data qubits to inject errors...<br></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>How Syndromes Work</div>
+        <div class="info-box">
+          Each <strong>stabilizer</strong> measures the parity of its neighboring data qubits. If an error flips a qubit, the adjacent stabilizers will report <strong>-1</strong> instead of +1.<br><br>
+          The pattern of triggered stabilizers (the <strong>syndrome</strong>) tells us where errors likely occurred — without revealing the quantum state itself!
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE 2: Decoder Arena -->
+<div class="module" id="mod2">
+  <h2 class="module-title">Decoder Arena</h2>
+  <p class="module-desc">Compare quantum error correction decoding algorithms side-by-side. Watch how MWPM, Union-Find, and Greedy decoders recover the logical qubit from the same error pattern.</p>
+  <div class="grid-3">
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--accent)"></span>MWPM Decoder</div>
+      <canvas id="decMWPM" width="280" height="280"></canvas>
+      <div class="stat-row" style="margin-top:8px">
+        <div class="stat-box"><div class="stat-val" id="mwpmResult" style="font-size:14px">—</div><div class="stat-label">Result</div></div>
+        <div class="stat-box"><div class="stat-val" id="mwpmSteps">—</div><div class="stat-label">Steps</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>Union-Find Decoder</div>
+      <canvas id="decUF" width="280" height="280"></canvas>
+      <div class="stat-row" style="margin-top:8px">
+        <div class="stat-box"><div class="stat-val" id="ufResult" style="font-size:14px">—</div><div class="stat-label">Result</div></div>
+        <div class="stat-box"><div class="stat-val" id="ufSteps">—</div><div class="stat-label">Steps</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--success)"></span>Greedy Decoder</div>
+      <canvas id="decGreedy" width="280" height="280"></canvas>
+      <div class="stat-row" style="margin-top:8px">
+        <div class="stat-box"><div class="stat-val" id="greedyResult" style="font-size:14px">—</div><div class="stat-label">Result</div></div>
+        <div class="stat-box"><div class="stat-val" id="greedySteps">—</div><div class="stat-label">Steps</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="controls" style="margin-top:12px">
+    <select id="decDist" onchange="initDecoderArena()">
+      <option value="3">d = 3</option>
+      <option value="5" selected>d = 5</option>
+    </select>
+    <button class="btn" onclick="randomDecodeScenario()">Random Error Pattern</button>
+    <button class="btn success" onclick="runAllDecoders()">Run All Decoders</button>
+    <button class="btn" onclick="stepDecoders()">Step Through</button>
+    <button class="btn danger" onclick="initDecoderArena()">Reset</button>
+  </div>
+  <div class="grid-2" style="margin-top:12px">
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--purple)"></span>Decoder Comparison</div>
+      <canvas id="decChart" width="540" height="200"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--warn)"></span>Decoder Log</div>
+      <div class="log" id="decLog">Generate an error pattern and run decoders...<br></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE 3: Threshold Explorer -->
+<div class="module" id="mod3">
+  <h2 class="module-title">Threshold Explorer</h2>
+  <p class="module-desc">The threshold theorem is quantum error correction's most important result: below a critical physical error rate (~1%), increasing code distance exponentially suppresses logical errors. Run Monte Carlo simulations to see it yourself.</p>
+  <div class="grid-2-1">
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--accent)"></span>Threshold Curve</div>
+        <canvas id="threshCanvas" width="600" height="400"></canvas>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>Simulation Controls</div>
+        <div class="controls">
+          <div class="slider-group">
+            <label>Samples per point:</label>
+            <input type="range" id="threshSamples" min="100" max="5000" step="100" value="1000">
+            <span class="val" id="threshSamplesVal">1000</span>
+          </div>
+          <button class="btn success" onclick="runThresholdSim()">Run Simulation</button>
+          <button class="btn danger" onclick="stopThresholdSim()">Stop</button>
+          <button class="btn" onclick="clearThresholdData()">Clear</button>
+        </div>
+        <div id="threshProgress" style="font-size:12px;color:var(--fg2);margin-top:4px"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--success)"></span>Results</div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="threshVal" style="color:var(--warn)">~1%</div><div class="stat-label">Threshold (p_th)</div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="threshTrials" style="font-size:16px">0</div><div class="stat-label">Total Trials</div></div>
+        </div>
+        <div id="threshTable" style="margin-top:8px"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--purple)"></span>The Threshold Theorem</div>
+        <div class="info-box">
+          If the physical error rate <strong>p < p_th</strong>, increasing the code distance <strong>d</strong> exponentially suppresses logical errors:<br><br>
+          <strong>p_L ≈ (p/p_th)^⌈d/2⌉</strong><br><br>
+          For surface codes, <strong>p_th ≈ 1%</strong> under depolarizing noise. Below this threshold, larger codes → better protection. Above it, larger codes make things <em>worse</em>!
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE 4: Logical Qubit Visualizer -->
+<div class="module" id="mod4">
+  <h2 class="module-title">Logical Qubit Visualizer</h2>
+  <p class="module-desc">See the encoded logical qubit on a Bloch sphere. Apply logical gates and watch how physical errors affect the encoded state — with and without error correction.</p>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--accent)"></span>Bloch Sphere — Logical State</div>
+      <canvas id="blochCanvas" width="500" height="500"></canvas>
+      <div class="controls" style="margin-top:8px">
+        <button class="btn" onclick="logicalGate('X')">Logical X</button>
+        <button class="btn" onclick="logicalGate('Z')">Logical Z</button>
+        <button class="btn" onclick="logicalGate('H')">Logical H</button>
+        <button class="btn" onclick="logicalGate('S')">Logical S</button>
+        <button class="btn" onclick="logicalGate('T')">Logical T</button>
+        <button class="btn danger" onclick="resetBloch()">Reset |0⟩</button>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--error)"></span>Error Simulation</div>
+        <div class="controls">
+          <div class="slider-group">
+            <label>Error rate:</label>
+            <input type="range" id="blochErrRate" min="0" max="30" step="1" value="5" oninput="updateBlochErr()">
+            <span class="val" id="blochErrVal">5%</span>
+          </div>
+          <select id="blochDist" onchange="updateBlochErr()">
+            <option value="3">d = 3</option>
+            <option value="5" selected>d = 5</option>
+            <option value="7">d = 7</option>
+          </select>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="blochFidelity" style="color:var(--success)">100%</div><div class="stat-label">Fidelity (with EC)</div></div>
+          <div class="stat-box"><div class="stat-val" id="blochNoEC" style="color:var(--error)">100%</div><div class="stat-label">Fidelity (no EC)</div></div>
+        </div>
+        <div class="stat-row">
+          <div class="stat-box"><div class="stat-val" id="blochTheta">0°</div><div class="stat-label">θ (polar)</div></div>
+          <div class="stat-box"><div class="stat-val" id="blochPhi">0°</div><div class="stat-label">φ (azimuth)</div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>State Vector</div>
+        <div id="stateVec" style="font-family:monospace;font-size:16px;padding:8px;background:var(--bg);border-radius:6px;text-align:center">
+          |ψ⟩ = 1.000|0⟩ + 0.000|1⟩
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--success)"></span>Gate History</div>
+        <div class="log" id="gateLog">Logical qubit initialized to |0⟩<br></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><span class="dot" style="background:var(--purple)"></span>Fault-Tolerant Gates</div>
+        <div class="info-box">
+          <strong>Transversal gates</strong> (X, Z, H, S) can be applied fault-tolerantly by acting on each physical qubit independently.<br><br>
+          The <strong>T gate</strong> requires <strong>magic state distillation</strong> — a resource-intensive process that is the main bottleneck for universal fault-tolerant quantum computing.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODULE 5: Code Zoo -->
+<div class="module" id="mod5">
+  <h2 class="module-title">Code Zoo</h2>
+  <p class="module-desc">Compare the major families of quantum error correcting codes. Each code has unique trade-offs between qubit overhead, error threshold, and implementability.</p>
+  <div class="grid-2">
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--accent)"></span>Code Comparison</div>
+      <canvas id="zooChart" width="540" height="350"></canvas>
+    </div>
+    <div class="panel">
+      <div class="panel-title"><span class="dot" style="background:var(--cyan)"></span>Code Structures</div>
+      <div class="controls">
+        <button class="btn active" id="zooSurface" onclick="showZooCode('surface')">Surface</button>
+        <button class="btn" id="zooSteane" onclick="showZooCode('steane')">Steane [[7,1,3]]</button>
+        <button class="btn" id="zooShor" onclick="showZooCode('shor')">Shor [[9,1,3]]</button>
+        <button class="btn" id="zooToric" onclick="showZooCode('toric')">Toric</button>
+        <button class="btn" id="zooColor" onclick="showZooCode('color')">Color Code</button>
+      </div>
+      <canvas id="zooCanvas" width="540" height="300"></canvas>
+    </div>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-title"><span class="dot" style="background:var(--warn)"></span>Code Properties Table</div>
+    <table class="data-table">
+      <thead>
+        <tr><th>Code</th><th>[[n, k, d]]</th><th>Threshold</th><th>Transversal Gates</th><th>Geometry</th><th>Key Advantage</th></tr>
+      </thead>
+      <tbody>
+        <tr><td style="color:var(--accent2)">Surface Code</td><td>[[d², 1, d]]</td><td>~1.0%</td><td>X, Z, CNOT</td><td>2D planar</td><td>Highest threshold, nearest-neighbor only</td></tr>
+        <tr><td style="color:var(--pink)">Steane Code</td><td>[[7, 1, 3]]</td><td>~0.1%</td><td>Full Clifford group</td><td>Tripartite graph</td><td>All Clifford gates transversal</td></tr>
+        <tr><td style="color:var(--warn)">Shor Code</td><td>[[9, 1, 3]]</td><td>~0.05%</td><td>X, Z</td><td>Concatenated</td><td>First QEC code (1995), simple structure</td></tr>
+        <tr><td style="color:var(--cyan)">Toric Code</td><td>[[2d², 2, d]]</td><td>~1.0%</td><td>X, Z</td><td>Torus (periodic)</td><td>2 logical qubits, topological protection</td></tr>
+        <tr><td style="color:var(--success)">Color Code</td><td>[[d², 1, d]]</td><td>~0.8%</td><td>Full Clifford group</td><td>3-colorable lattice</td><td>Transversal Clifford + high threshold</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="panel" style="margin-top:16px">
+    <div class="panel-title"><span class="dot" style="background:var(--purple)"></span>Historical Timeline</div>
+    <canvas id="timelineCanvas" width="1100" height="120"></canvas>
+  </div>
+</div>
+
+<script>
+// ========== GLOBAL STATE ==========
+let currentModule = 0;
+const modules = ['mod0','mod1','mod2','mod3','mod4','mod5'];
+
+function showModule(idx) {
+  currentModule = idx;
+  modules.forEach((m,i) => {
+    document.getElementById(m).classList.toggle('active', i === idx);
+  });
+  document.querySelectorAll('.nav-btn').forEach((b,i) => {
+    b.classList.toggle('active', i === idx);
+  });
+  // Initialize module on first show
+  if (idx === 0) buildSurfaceCode();
+  if (idx === 1) initErrorModule();
+  if (idx === 2) initDecoderArena();
+  if (idx === 3) drawThresholdChart();
+  if (idx === 4) { resetBloch(); drawBloch(); }
+  if (idx === 5) { drawZooChart(); showZooCode('surface'); drawTimeline(); }
+}
+
+// ========== SURFACE CODE (Module 0) ==========
+let scState = { d: 5, showStab: true, data: [], xStab: [], zStab: [] };
+
+function buildSurfaceCode() {
+  const d = parseInt(document.getElementById('scDist').value);
+  scState.d = d;
+  const n = d * d;
+  const numXstab = Math.floor(d*d/2);
+  const numZstab = Math.floor(d*d/2);
+  
+  document.getElementById('scN').textContent = n;
+  document.getElementById('scD').textContent = d;
+  document.getElementById('scXstab').textContent = numXstab;
+  document.getElementById('scZstab').textContent = n - 1 - numXstab;
+  document.getElementById('scRate').textContent = (1/n).toFixed(3);
+  
+  drawSurfaceCodeCanvas();
+}
+
+function drawSurfaceCodeCanvas() {
+  const canvas = document.getElementById('scCanvas');
+  const ctx = canvas.getContext('2d');
+  const d = scState.d;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const margin = 50;
+  const cellW = (w - 2*margin) / d;
+  const cellH = (h - 2*margin) / d;
+  
+  // Draw stabilizer plaquettes
+  if (scState.showStab) {
+    for (let r = 0; r < d-1; r++) {
+      for (let c = 0; c < d-1; c++) {
+        const isX = (r + c) % 2 === 0;
+        const x = margin + c * cellW + cellW/2;
+        const y = margin + r * cellH + cellH/2;
+        
+        ctx.fillStyle = isX ? 'rgba(244,114,182,0.12)' : 'rgba(52,211,153,0.12)';
+        ctx.strokeStyle = isX ? 'rgba(244,114,182,0.3)' : 'rgba(52,211,153,0.3)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.rect(x - cellW/2 + 2, y - cellH/2 + 2, cellW - 4, cellH - 4);
+        ctx.fill();
+        ctx.stroke();
+        
+        // Stabilizer label
+        ctx.fillStyle = isX ? 'rgba(244,114,182,0.5)' : 'rgba(52,211,153,0.5)';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(isX ? 'X' : 'Z', x, y + 3);
+      }
+    }
+  }
+  
+  // Draw edges
+  ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  ctx.lineWidth = 1;
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      if (c < d-1) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cellW, y); ctx.stroke();
+      }
+      if (r < d-1) {
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + cellH); ctx.stroke();
+      }
+    }
+  }
+  
+  // Draw data qubits
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      
+      // Qubit circle
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, 14);
+      grad.addColorStop(0, '#a5b4fc');
+      grad.addColorStop(1, '#6366f1');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, 12, 0, Math.PI*2);
+      ctx.fill();
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`${r*d+c}`, x, y);
+    }
+  }
+  
+  // Draw boundary indicators
+  ctx.setLineDash([4, 4]);
+  // Top & bottom = rough (Z boundaries)
+  ctx.strokeStyle = 'rgba(52,211,153,0.4)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(margin, margin - 10);
+  ctx.lineTo(w - margin, margin - 10);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(margin, h - margin + 10);
+  ctx.lineTo(w - margin, h - margin + 10);
+  ctx.stroke();
+  
+  // Left & right = smooth (X boundaries)
+  ctx.strokeStyle = 'rgba(244,114,182,0.4)';
+  ctx.beginPath();
+  ctx.moveTo(margin - 10, margin);
+  ctx.lineTo(margin - 10, h - margin);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(w - margin + 10, margin);
+  ctx.lineTo(w - margin + 10, h - margin);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  
+  // Labels
+  ctx.font = '11px sans-serif';
+  ctx.fillStyle = 'rgba(52,211,153,0.6)';
+  ctx.textAlign = 'center';
+  ctx.fillText('Z boundary (rough)', w/2, margin - 20);
+  ctx.fillText('Z boundary (rough)', w/2, h - margin + 25);
+  ctx.fillStyle = 'rgba(244,114,182,0.6)';
+  ctx.save();
+  ctx.translate(margin - 25, h/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('X boundary (smooth)', 0, 0);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(w - margin + 25, h/2);
+  ctx.rotate(Math.PI/2);
+  ctx.fillText('X boundary (smooth)', 0, 0);
+  ctx.restore();
+}
+
+function toggleStabilizers() {
+  scState.showStab = !scState.showStab;
+  drawSurfaceCodeCanvas();
+}
+
+// ========== ERROR MODULE (Module 1) ==========
+let errState = { d: 5, errType: 'X', errors: {}, syndromes: { x: new Set(), z: new Set() } };
+
+function setErrType(t) {
+  errState.errType = t;
+  ['errX','errZ','errY'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('err' + t).classList.add('active');
+}
+
+function initErrorModule() {
+  errState.d = parseInt(document.getElementById('errDist').value);
+  errState.errors = {};
+  errState.syndromes = { x: new Set(), z: new Set() };
+  document.getElementById('synLog').innerHTML = 'Click on data qubits to inject errors...<br>';
+  drawErrorGrid();
+  updateErrorStats();
+}
+
+function clearErrors() {
+  errState.errors = {};
+  errState.syndromes = { x: new Set(), z: new Set() };
+  document.getElementById('synLog').innerHTML = 'Errors cleared.<br>';
+  drawErrorGrid();
+  updateErrorStats();
+}
+
+function randomErrors() {
+  clearErrors();
+  const d = errState.d;
+  const numErrors = Math.floor(Math.random() * Math.floor((d-1)/2)) + 1;
+  const types = ['X', 'Z', 'Y'];
+  for (let i = 0; i < numErrors; i++) {
+    const r = Math.floor(Math.random() * d);
+    const c = Math.floor(Math.random() * d);
+    const t = types[Math.floor(Math.random() * 3)];
+    errState.errors[`${r},${c}`] = t;
+  }
+  computeSyndromes();
+  drawErrorGrid();
+  updateErrorStats();
+  logSyndromes();
+}
+
+function computeSyndromes() {
+  const d = errState.d;
+  errState.syndromes = { x: new Set(), z: new Set() };
+  
+  for (const [key, type] of Object.entries(errState.errors)) {
+    const [r, c] = key.split(',').map(Number);
+    
+    // X or Y error triggers Z-stabilizers (which measure Z-parity)
+    if (type === 'X' || type === 'Y') {
+      // The Z-stabilizers adjacent to data qubit (r,c)
+      const zNeighbors = getAdjacentStabilizers(r, c, 'Z', d);
+      zNeighbors.forEach(s => {
+        const sKey = `${s[0]},${s[1]}`;
+        if (errState.syndromes.z.has(sKey)) errState.syndromes.z.delete(sKey);
+        else errState.syndromes.z.add(sKey);
+      });
+    }
+    // Z or Y error triggers X-stabilizers (which measure X-parity)
+    if (type === 'Z' || type === 'Y') {
+      const xNeighbors = getAdjacentStabilizers(r, c, 'X', d);
+      xNeighbors.forEach(s => {
+        const sKey = `${s[0]},${s[1]}`;
+        if (errState.syndromes.x.has(sKey)) errState.syndromes.x.delete(sKey);
+        else errState.syndromes.x.add(sKey);
+      });
+    }
+  }
+}
+
+function getAdjacentStabilizers(r, c, type, d) {
+  const result = [];
+  for (let sr = 0; sr < d-1; sr++) {
+    for (let sc = 0; sc < d-1; sc++) {
+      const isX = (sr + sc) % 2 === 0;
+      if ((type === 'X' && isX) || (type === 'Z' && !isX)) {
+        // Check if data qubit (r,c) is a corner of this stabilizer plaquette
+        if ((r === sr || r === sr+1) && (c === sc || c === sc+1)) {
+          result.push([sr, sc]);
+        }
+      }
+    }
+  }
+  return result;
+}
+
+function drawErrorGrid() {
+  const canvas = document.getElementById('errCanvas');
+  const ctx = canvas.getContext('2d');
+  const d = errState.d;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const margin = 50;
+  const cellW = (w - 2*margin) / d;
+  const cellH = (h - 2*margin) / d;
+  
+  // Draw stabilizer plaquettes with syndrome highlighting
+  for (let r = 0; r < d-1; r++) {
+    for (let c = 0; c < d-1; c++) {
+      const isX = (r + c) % 2 === 0;
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      const sKey = `${r},${c}`;
+      const triggered = isX ? errState.syndromes.x.has(sKey) : errState.syndromes.z.has(sKey);
+      
+      if (triggered) {
+        ctx.fillStyle = isX ? 'rgba(244,114,182,0.35)' : 'rgba(52,211,153,0.35)';
+        ctx.strokeStyle = isX ? 'rgba(244,114,182,0.8)' : 'rgba(52,211,153,0.8)';
+        ctx.lineWidth = 2;
+      } else {
+        ctx.fillStyle = isX ? 'rgba(244,114,182,0.06)' : 'rgba(52,211,153,0.06)';
+        ctx.strokeStyle = isX ? 'rgba(244,114,182,0.15)' : 'rgba(52,211,153,0.15)';
+        ctx.lineWidth = 1;
+      }
+      
+      ctx.beginPath();
+      ctx.rect(x - cellW/2 + 2, y - cellH/2 + 2, cellW - 4, cellH - 4);
+      ctx.fill();
+      ctx.stroke();
+      
+      if (triggered) {
+        // Draw exclamation
+        ctx.fillStyle = isX ? '#f472b6' : '#34d399';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', x, y);
+      } else {
+        ctx.fillStyle = isX ? 'rgba(244,114,182,0.3)' : 'rgba(52,211,153,0.3)';
+        ctx.font = '10px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(isX ? 'X' : 'Z', x, y);
+      }
+    }
+  }
+  
+  // Draw edges
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 1;
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      if (c < d-1) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + cellW, y); ctx.stroke(); }
+      if (r < d-1) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + cellH); ctx.stroke(); }
+    }
+  }
+  
+  // Draw data qubits
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      const eKey = `${r},${c}`;
+      const err = errState.errors[eKey];
+      
+      let color1, color2;
+      if (err === 'X') { color1 = '#fca5a5'; color2 = '#ef4444'; }
+      else if (err === 'Z') { color1 = '#93c5fd'; color2 = '#3b82f6'; }
+      else if (err === 'Y') { color1 = '#fcd34d'; color2 = '#f59e0b'; }
+      else { color1 = '#a5b4fc'; color2 = '#6366f1'; }
+      
+      const grad = ctx.createRadialGradient(x, y, 0, x, y, 14);
+      grad.addColorStop(0, color1);
+      grad.addColorStop(1, color2);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(x, y, 12, 0, Math.PI*2);
+      ctx.fill();
+      
+      if (err) {
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(err, x, y);
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.font = '9px monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`${r*d+c}`, x, y);
+      }
+    }
+  }
+  
+  // Click handler
+  canvas.onclick = function(e) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (w / rect.width);
+    const my = (e.clientY - rect.top) * (h / rect.height);
+    
+    for (let r = 0; r < d; r++) {
+      for (let c = 0; c < d; c++) {
+        const x = margin + c * cellW + cellW/2;
+        const y = margin + r * cellH + cellH/2;
+        if (Math.hypot(mx - x, my - y) < 14) {
+          const key = `${r},${c}`;
+          if (errState.errors[key] === errState.errType) {
+            delete errState.errors[key];
+          } else {
+            errState.errors[key] = errState.errType;
+          }
+          computeSyndromes();
+          drawErrorGrid();
+          updateErrorStats();
+          logSyndromes();
+          return;
+        }
+      }
+    }
+  };
+}
+
+function updateErrorStats() {
+  const numErrors = Object.keys(errState.errors).length;
+  const numSyndromes = errState.syndromes.x.size + errState.syndromes.z.size;
+  const maxCorrectable = Math.floor((errState.d - 1) / 2);
+  
+  document.getElementById('errCount').textContent = numErrors;
+  document.getElementById('synCount').textContent = numSyndromes;
+  document.getElementById('errWeight').textContent = numErrors;
+  
+  const el = document.getElementById('correctable');
+  if (numErrors === 0) { el.textContent = '—'; el.style.color = 'var(--fg)'; }
+  else if (numErrors <= maxCorrectable) { el.textContent = 'YES'; el.style.color = 'var(--success)'; }
+  else { el.textContent = 'RISKY'; el.style.color = 'var(--warn)'; }
+}
+
+function logSyndromes() {
+  const log = document.getElementById('synLog');
+  const numErr = Object.keys(errState.errors).length;
+  const xSyn = errState.syndromes.x.size;
+  const zSyn = errState.syndromes.z.size;
+  log.innerHTML += `<span class="step">[Syndrome]</span> ${numErr} error(s) → <span class="warn">${xSyn} X-syndrome(s)</span>, <span class="ok">${zSyn} Z-syndrome(s)</span><br>`;
+  log.scrollTop = log.scrollHeight;
+}
+// ========== DECODER ARENA (Module 2) ==========
+let decState = { d: 5, errors: {}, syndromes: [], decoderResults: {} };
+
+function initDecoderArena() {
+  decState.d = parseInt(document.getElementById('decDist').value);
+  decState.errors = {};
+  decState.syndromes = [];
+  decState.decoderResults = {};
+  document.getElementById('decLog').innerHTML = 'Generate an error pattern and run decoders...<br>';
+  ['mwpmResult','ufResult','greedyResult','mwpmSteps','ufSteps','greedySteps'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+  drawDecoderGrid('decMWPM', {}, [], null);
+  drawDecoderGrid('decUF', {}, [], null);
+  drawDecoderGrid('decGreedy', {}, [], null);
+  drawDecoderCompChart();
+}
+
+function randomDecodeScenario() {
+  const d = decState.d;
+  decState.errors = {};
+  const numErrors = Math.floor(Math.random() * Math.floor((d-1)/2)) + 1;
+  for (let i = 0; i < numErrors; i++) {
+    const r = Math.floor(Math.random() * d);
+    const c = Math.floor(Math.random() * d);
+    decState.errors[`${r},${c}`] = 'X'; // Use X errors for simplicity
+  }
+  
+  // Compute syndromes
+  decState.syndromes = computeXSyndromes(decState.errors, d);
+  
+  document.getElementById('decLog').innerHTML = `<span class="step">[Init]</span> Generated ${numErrors} X-error(s), ${decState.syndromes.length} syndrome(s) triggered<br>`;
+  
+  drawDecoderGrid('decMWPM', decState.errors, decState.syndromes, null);
+  drawDecoderGrid('decUF', decState.errors, decState.syndromes, null);
+  drawDecoderGrid('decGreedy', decState.errors, decState.syndromes, null);
+  ['mwpmResult','ufResult','greedyResult'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+    document.getElementById(id).style.color = '';
+  });
+  ['mwpmSteps','ufSteps','greedySteps'].forEach(id => document.getElementById(id).textContent = '—');
+}
+
+function computeXSyndromes(errors, d) {
+  // For X errors, Z-stabilizers are triggered
+  const triggered = {};
+  for (const [key] of Object.entries(errors)) {
+    const [r, c] = key.split(',').map(Number);
+    for (let sr = 0; sr < d-1; sr++) {
+      for (let sc = 0; sc < d-1; sc++) {
+        const isZ = (sr + sc) % 2 === 1;
+        if (isZ && (r === sr || r === sr+1) && (c === sc || c === sc+1)) {
+          const sKey = `${sr},${sc}`;
+          triggered[sKey] = (triggered[sKey] || 0) + 1;
+        }
+      }
+    }
+  }
+  // Odd count = triggered
+  return Object.entries(triggered).filter(([,v]) => v % 2 === 1).map(([k]) => k.split(',').map(Number));
+}
+
+function drawDecoderGrid(canvasId, errors, syndromes, correction) {
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const d = decState.d;
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const margin = 25;
+  const cellW = (w - 2*margin) / d;
+  const cellH = (h - 2*margin) / d;
+  
+  // Draw stabilizer plaquettes
+  for (let sr = 0; sr < d-1; sr++) {
+    for (let sc = 0; sc < d-1; sc++) {
+      const x = margin + sc * cellW + cellW/2;
+      const y = margin + sr * cellH + cellH/2;
+      const triggered = syndromes.some(s => s[0] === sr && s[1] === sc);
+      
+      if (triggered) {
+        ctx.fillStyle = 'rgba(239,68,68,0.25)';
+        ctx.strokeStyle = 'rgba(239,68,68,0.6)';
+        ctx.lineWidth = 1.5;
+      } else {
+        ctx.fillStyle = 'rgba(255,255,255,0.03)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 0.5;
+      }
+      ctx.beginPath();
+      ctx.rect(x - cellW/2 + 1, y - cellH/2 + 1, cellW - 2, cellH - 2);
+      ctx.fill();
+      ctx.stroke();
+      
+      if (triggered) {
+        ctx.fillStyle = '#ef4444';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('!', x, y);
+      }
+    }
+  }
+  
+  // Draw correction if exists
+  if (correction) {
+    for (const [key] of Object.entries(correction)) {
+      const [r, c] = key.split(',').map(Number);
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      ctx.strokeStyle = 'rgba(16,185,129,0.6)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([3,3]);
+      ctx.beginPath();
+      ctx.arc(x, y, 16, 0, Math.PI*2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+  }
+  
+  // Draw qubits
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c * cellW + cellW/2;
+      const y = margin + r * cellH + cellH/2;
+      const hasError = errors[`${r},${c}`];
+      const hasCorrection = correction && correction[`${r},${c}`];
+      
+      let color;
+      if (hasError && hasCorrection) color = '#10b981'; // Corrected
+      else if (hasError) color = '#ef4444'; // Error
+      else if (hasCorrection) color = '#f59e0b'; // Overcorrected
+      else color = '#6366f1';
+      
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(x, y, 8, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+// MWPM Decoder (simplified greedy matching)
+function decodeMWPM(syndromes, d) {
+  if (syndromes.length === 0) return { correction: {}, steps: 0 };
+  
+  const points = [...syndromes];
+  // Add virtual boundary nodes for odd syndrome count
+  // Pair syndromes by minimum weight (Manhattan distance)
+  const correction = {};
+  let steps = 0;
+  const used = new Set();
+  
+  // Create all pairs with distances
+  const pairs = [];
+  for (let i = 0; i < points.length; i++) {
+    for (let j = i+1; j < points.length; j++) {
+      const dist = Math.abs(points[i][0] - points[j][0]) + Math.abs(points[i][1] - points[j][1]);
+      pairs.push({ i, j, dist });
+    }
+    // Boundary distance
+    const bDist = Math.min(points[i][0]+1, points[i][1]+1, d-1-points[i][0], d-1-points[i][1]);
+    pairs.push({ i, j: -1, dist: bDist });
+  }
+  
+  pairs.sort((a, b) => a.dist - b.dist);
+  
+  for (const pair of pairs) {
+    if (used.has(pair.i) || (pair.j >= 0 && used.has(pair.j))) continue;
+    
+    if (pair.j >= 0) {
+      // Connect two syndromes - apply correction along path
+      used.add(pair.i);
+      used.add(pair.j);
+      const [r1, c1] = points[pair.i];
+      const [r2, c2] = points[pair.j];
+      // Apply corrections along L-shaped path
+      let cr = r1, cc = c1;
+      while (cr !== r2) {
+        const nr = cr + (r2 > cr ? 1 : -1);
+        correction[`${Math.min(cr,nr)+1},${cc}`] = 'X';
+        cr = nr;
+        steps++;
+      }
+      while (cc !== c2) {
+        const nc = cc + (c2 > cc ? 1 : -1);
+        correction[`${cr+1},${Math.min(cc,nc)}`] = 'X';
+        cc = nc;
+        steps++;
+      }
+    } else {
+      // Connect to boundary
+      used.add(pair.i);
+      steps++;
+    }
+  }
+  
+  return { correction, steps };
+}
+
+// Union-Find Decoder (simplified)
+function decodeUF(syndromes, d) {
+  if (syndromes.length === 0) return { correction: {}, steps: 0 };
+  
+  const parent = {};
+  const rank = {};
+  const correction = {};
+  let steps = 0;
+  
+  syndromes.forEach(s => {
+    const k = `${s[0]},${s[1]}`;
+    parent[k] = k;
+    rank[k] = 0;
+  });
+  
+  function find(x) {
+    if (parent[x] !== x) parent[x] = find(parent[x]);
+    return parent[x];
+  }
+  
+  function union(x, y) {
+    const px = find(x), py = find(y);
+    if (px === py) return false;
+    if (rank[px] < rank[py]) parent[px] = py;
+    else if (rank[px] > rank[py]) parent[py] = px;
+    else { parent[py] = px; rank[px]++; }
+    return true;
+  }
+  
+  // Grow clusters by increasing radius
+  for (let radius = 1; radius <= d && syndromes.length > 0; radius++) {
+    for (let i = 0; i < syndromes.length; i++) {
+      for (let j = i+1; j < syndromes.length; j++) {
+        const dist = Math.abs(syndromes[i][0]-syndromes[j][0]) + Math.abs(syndromes[i][1]-syndromes[j][1]);
+        if (dist <= radius * 2) {
+          const ki = `${syndromes[i][0]},${syndromes[i][1]}`;
+          const kj = `${syndromes[j][0]},${syndromes[j][1]}`;
+          if (union(ki, kj)) {
+            steps++;
+            // Path between them
+            let cr = syndromes[i][0], cc = syndromes[i][1];
+            const [tr, tc] = syndromes[j];
+            while (cr !== tr) {
+              correction[`${Math.min(cr,cr+(tr>cr?1:-1))+1},${cc}`] = 'X';
+              cr += tr > cr ? 1 : -1;
+            }
+            while (cc !== tc) {
+              correction[`${cr+1},${Math.min(cc,cc+(tc>cc?1:-1))}`] = 'X';
+              cc += tc > cc ? 1 : -1;
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  return { correction, steps };
+}
+
+// Greedy Decoder
+function decodeGreedy(syndromes, d) {
+  if (syndromes.length === 0) return { correction: {}, steps: 0 };
+  
+  const correction = {};
+  let steps = 0;
+  const remaining = [...syndromes];
+  
+  while (remaining.length >= 2) {
+    let bestI = 0, bestJ = 1, bestDist = Infinity;
+    for (let i = 0; i < remaining.length; i++) {
+      for (let j = i+1; j < remaining.length; j++) {
+        const dist = Math.abs(remaining[i][0]-remaining[j][0]) + Math.abs(remaining[i][1]-remaining[j][1]);
+        if (dist < bestDist) { bestDist = dist; bestI = i; bestJ = j; }
+      }
+    }
+    
+    const [r1,c1] = remaining[bestI];
+    const [r2,c2] = remaining[bestJ];
+    
+    let cr = r1, cc = c1;
+    while (cr !== r2) {
+      correction[`${Math.min(cr,cr+(r2>cr?1:-1))+1},${cc}`] = 'X';
+      cr += r2 > cr ? 1 : -1;
+      steps++;
+    }
+    while (cc !== c2) {
+      correction[`${cr+1},${Math.min(cc,cc+(c2>cc?1:-1))}`] = 'X';
+      cc += c2 > cc ? 1 : -1;
+      steps++;
+    }
+    
+    remaining.splice(bestJ, 1);
+    remaining.splice(bestI, 1);
+  }
+  
+  return { correction, steps };
+}
+
+function runAllDecoders() {
+  if (decState.syndromes.length === 0 && Object.keys(decState.errors).length === 0) {
+    randomDecodeScenario();
+  }
+  
+  const d = decState.d;
+  const log = document.getElementById('decLog');
+  
+  // MWPM
+  const mwpm = decodeMWPM(decState.syndromes, d);
+  const mwpmSuccess = checkDecodeSuccess(decState.errors, mwpm.correction, d);
+  document.getElementById('mwpmResult').textContent = mwpmSuccess ? 'SUCCESS' : 'FAIL';
+  document.getElementById('mwpmResult').style.color = mwpmSuccess ? 'var(--success)' : 'var(--error)';
+  document.getElementById('mwpmSteps').textContent = mwpm.steps;
+  drawDecoderGrid('decMWPM', decState.errors, decState.syndromes, mwpm.correction);
+  
+  // Union-Find
+  const uf = decodeUF(decState.syndromes, d);
+  const ufSuccess = checkDecodeSuccess(decState.errors, uf.correction, d);
+  document.getElementById('ufResult').textContent = ufSuccess ? 'SUCCESS' : 'FAIL';
+  document.getElementById('ufResult').style.color = ufSuccess ? 'var(--success)' : 'var(--error)';
+  document.getElementById('ufSteps').textContent = uf.steps;
+  drawDecoderGrid('decUF', decState.errors, decState.syndromes, uf.correction);
+  
+  // Greedy
+  const greedy = decodeGreedy(decState.syndromes, d);
+  const greedySuccess = checkDecodeSuccess(decState.errors, greedy.correction, d);
+  document.getElementById('greedyResult').textContent = greedySuccess ? 'SUCCESS' : 'FAIL';
+  document.getElementById('greedyResult').style.color = greedySuccess ? 'var(--success)' : 'var(--error)';
+  document.getElementById('greedySteps').textContent = greedy.steps;
+  drawDecoderGrid('decGreedy', decState.errors, decState.syndromes, greedy.correction);
+  
+  log.innerHTML += `<span class="step">[MWPM]</span> ${mwpm.steps} steps → ${mwpmSuccess ? '<span class="ok">SUCCESS</span>' : '<span class="err">FAIL</span>'}<br>`;
+  log.innerHTML += `<span class="step">[Union-Find]</span> ${uf.steps} steps → ${ufSuccess ? '<span class="ok">SUCCESS</span>' : '<span class="err">FAIL</span>'}<br>`;
+  log.innerHTML += `<span class="step">[Greedy]</span> ${greedy.steps} steps → ${greedySuccess ? '<span class="ok">SUCCESS</span>' : '<span class="err">FAIL</span>'}<br>`;
+  log.scrollTop = log.scrollHeight;
+  
+  decState.decoderResults = {
+    mwpm: { success: mwpmSuccess, steps: mwpm.steps },
+    uf: { success: ufSuccess, steps: uf.steps },
+    greedy: { success: greedySuccess, steps: greedy.steps }
+  };
+  drawDecoderCompChart();
+}
+
+function stepDecoders() { runAllDecoders(); } // Simplified
+
+function checkDecodeSuccess(errors, correction, d) {
+  // Check if error + correction has trivial homology (no logical error)
+  // Simplified: check if the net error (XOR of errors and correction) is empty or forms closed loops
+  const net = {};
+  for (const k of Object.keys(errors)) { net[k] = (net[k] || 0) + 1; }
+  for (const k of Object.keys(correction)) { net[k] = (net[k] || 0) + 1; }
+  // If all net values are even (0 mod 2), success
+  let logicalError = false;
+  for (const [k, v] of Object.entries(net)) {
+    if (v % 2 === 1) logicalError = true;
+  }
+  // Simplified heuristic: if few residual errors, likely success
+  const residual = Object.values(net).filter(v => v % 2 === 1).length;
+  return residual === 0;
+}
+
+function drawDecoderCompChart() {
+  const canvas = document.getElementById('decChart');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const decoders = ['MWPM', 'Union-Find', 'Greedy'];
+  const colors = ['#6366f1', '#06b6d4', '#10b981'];
+  const barW = 60;
+  const gap = 80;
+  const startX = 100;
+  
+  // Run batch comparison
+  const batchResults = { mwpm: 0, uf: 0, greedy: 0 };
+  const d = decState.d;
+  const trials = 200;
+  
+  for (let t = 0; t < trials; t++) {
+    const testErrors = {};
+    const numErr = Math.floor(Math.random() * Math.floor((d-1)/2)) + 1;
+    for (let i = 0; i < numErr; i++) {
+      testErrors[`${Math.floor(Math.random()*d)},${Math.floor(Math.random()*d)}`] = 'X';
+    }
+    const syn = computeXSyndromes(testErrors, d);
+    
+    const m = decodeMWPM(syn, d);
+    const u = decodeUF(syn, d);
+    const g = decodeGreedy(syn, d);
+    
+    if (checkDecodeSuccess(testErrors, m.correction, d)) batchResults.mwpm++;
+    if (checkDecodeSuccess(testErrors, u.correction, d)) batchResults.uf++;
+    if (checkDecodeSuccess(testErrors, g.correction, d)) batchResults.greedy++;
+  }
+  
+  const rates = [batchResults.mwpm/trials, batchResults.uf/trials, batchResults.greedy/trials];
+  
+  // Draw bars
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  
+  const maxH = h - 60;
+  for (let i = 0; i < 3; i++) {
+    const x = startX + i * (barW + gap);
+    const barH = rates[i] * (maxH - 20);
+    
+    const grad = ctx.createLinearGradient(x, h - 30 - barH, x, h - 30);
+    grad.addColorStop(0, colors[i]);
+    grad.addColorStop(1, colors[i] + '44');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.roundRect(x, h - 30 - barH, barW, barH, [4,4,0,0]);
+    ctx.fill();
+    
+    ctx.fillStyle = '#fff';
+    ctx.fillText(`${(rates[i]*100).toFixed(1)}%`, x + barW/2, h - 35 - barH);
+    ctx.fillStyle = 'var(--fg2)';
+    ctx.fillText(decoders[i], x + barW/2, h - 12);
+  }
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Success rate over ${trials} random trials (d=${d})`, 10, 16);
+}
+// ========== THRESHOLD EXPLORER (Module 3) ==========
+let threshState = { running: false, data: {} };
+
+function drawThresholdChart() {
+  const canvas = document.getElementById('threshCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const margin = { top: 30, right: 30, bottom: 50, left: 70 };
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+  
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 10; i++) {
+    const x = margin.left + (i/10) * plotW;
+    const y = margin.top + (i/10) * plotH;
+    ctx.beginPath(); ctx.moveTo(x, margin.top); ctx.lineTo(x, margin.top + plotH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + plotW, y); ctx.stroke();
+  }
+  
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(margin.left, margin.top);
+  ctx.lineTo(margin.left, margin.top + plotH);
+  ctx.lineTo(margin.left + plotW, margin.top + plotH);
+  ctx.stroke();
+  
+  // Labels
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Physical Error Rate (p)', margin.left + plotW/2, h - 8);
+  
+  ctx.save();
+  ctx.translate(15, margin.top + plotH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('Logical Error Rate (p_L)', 0, 0);
+  ctx.restore();
+  
+  // Tick labels
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'center';
+  for (let p = 0; p <= 20; p += 2) {
+    const x = margin.left + (p/20) * plotW;
+    ctx.fillText(`${p}%`, x, margin.top + plotH + 16);
+  }
+  ctx.textAlign = 'right';
+  for (let i = 0; i <= 10; i++) {
+    const y = margin.top + (1 - i/10) * plotH;
+    ctx.fillText(`${(i*10)}%`, margin.left - 8, y + 3);
+  }
+  
+  // Threshold line
+  const threshX = margin.left + (1/20) * plotW; // 1% threshold
+  ctx.strokeStyle = 'rgba(245,158,11,0.5)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4,4]);
+  ctx.beginPath();
+  ctx.moveTo(threshX, margin.top);
+  ctx.lineTo(threshX, margin.top + plotH);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#f59e0b';
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('p_th ≈ 1%', threshX + 4, margin.top + 12);
+  
+  // Plot data
+  const distances = [3, 5, 7, 9];
+  const colors = ['#6366f1', '#06b6d4', '#10b981', '#f59e0b'];
+  
+  distances.forEach((d, di) => {
+    const key = `d${d}`;
+    if (!threshState.data[key] || threshState.data[key].length === 0) return;
+    
+    const pts = threshState.data[key].sort((a,b) => a.p - b.p);
+    ctx.strokeStyle = colors[di];
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let first = true;
+    for (const pt of pts) {
+      const x = margin.left + (pt.p / 0.20) * plotW;
+      const y = margin.top + (1 - pt.pL) * plotH;
+      if (first) { ctx.moveTo(x, y); first = false; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    
+    // Points
+    ctx.fillStyle = colors[di];
+    for (const pt of pts) {
+      const x = margin.left + (pt.p / 0.20) * plotW;
+      const y = margin.top + (1 - pt.pL) * plotH;
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+    
+    // Label
+    if (pts.length > 0) {
+      const last = pts[pts.length - 1];
+      const lx = margin.left + (last.p / 0.20) * plotW + 6;
+      const ly = margin.top + (1 - last.pL) * plotH;
+      ctx.font = '11px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`d=${d}`, lx, ly + 3);
+    }
+  });
+  
+  // Title
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Logical vs Physical Error Rate — Surface Code Threshold', margin.left, margin.top - 10);
+}
+
+function simulateSurfaceCode(d, physicalErrorRate, numTrials) {
+  let logicalErrors = 0;
+  
+  for (let t = 0; t < numTrials; t++) {
+    // Generate random X errors
+    const errors = {};
+    let numErrors = 0;
+    for (let r = 0; r < d; r++) {
+      for (let c = 0; c < d; c++) {
+        if (Math.random() < physicalErrorRate) {
+          errors[`${r},${c}`] = 'X';
+          numErrors++;
+        }
+      }
+    }
+    
+    if (numErrors === 0) continue;
+    
+    // Compute syndromes
+    const syndromes = computeXSyndromes(errors, d);
+    
+    // Decode with MWPM
+    const result = decodeMWPM(syndromes, d);
+    
+    // Check if logical error occurred
+    if (!checkDecodeSuccess(errors, result.correction, d)) {
+      logicalErrors++;
+    }
+  }
+  
+  return logicalErrors / numTrials;
+}
+
+async function runThresholdSim() {
+  if (threshState.running) return;
+  threshState.running = true;
+  threshState.data = {};
+  
+  const samplesPerPoint = parseInt(document.getElementById('threshSamples').value);
+  const distances = [3, 5, 7, 9];
+  const errorRates = [];
+  for (let p = 0.5; p <= 20; p += 1) errorRates.push(p / 100);
+  
+  let totalTrials = 0;
+  const totalPoints = distances.length * errorRates.length;
+  let donePoints = 0;
+  
+  for (const d of distances) {
+    const key = `d${d}`;
+    threshState.data[key] = [];
+    
+    for (const p of errorRates) {
+      if (!threshState.running) break;
+      
+      const pL = simulateSurfaceCode(d, p, samplesPerPoint);
+      threshState.data[key].push({ p, pL });
+      totalTrials += samplesPerPoint;
+      donePoints++;
+      
+      document.getElementById('threshTrials').textContent = totalTrials.toLocaleString();
+      document.getElementById('threshProgress').textContent = `Progress: ${donePoints}/${totalPoints} points (d=${d}, p=${(p*100).toFixed(1)}%)`;
+      
+      drawThresholdChart();
+      
+      // Yield to UI
+      if (donePoints % 2 === 0) {
+        await new Promise(r => setTimeout(r, 0));
+      }
+    }
+  }
+  
+  threshState.running = false;
+  document.getElementById('threshProgress').textContent = 'Simulation complete!';
+}
+
+function stopThresholdSim() {
+  threshState.running = false;
+  document.getElementById('threshProgress').textContent = 'Simulation stopped.';
+}
+
+function clearThresholdData() {
+  threshState.data = {};
+  threshState.running = false;
+  document.getElementById('threshTrials').textContent = '0';
+  document.getElementById('threshProgress').textContent = '';
+  drawThresholdChart();
+}
+
+document.getElementById('threshSamples').oninput = function() {
+  document.getElementById('threshSamplesVal').textContent = this.value;
+};
+
+// ========== BLOCH SPHERE (Module 4) ==========
+let blochState = { theta: 0, phi: 0, rotX: -0.4, rotY: 0.6 };
+let blochDrag = null;
+
+function resetBloch() {
+  blochState.theta = 0;
+  blochState.phi = 0;
+  document.getElementById('gateLog').innerHTML = 'Logical qubit initialized to |0⟩<br>';
+  updateBlochDisplay();
+  drawBloch();
+}
+
+function logicalGate(gate) {
+  const log = document.getElementById('gateLog');
+  let { theta, phi } = blochState;
+  
+  switch(gate) {
+    case 'X':
+      theta = Math.PI - theta;
+      phi = phi + Math.PI;
+      log.innerHTML += `<span class="step">[X gate]</span> Bit flip — <span class="ok">transversal</span><br>`;
+      break;
+    case 'Z':
+      phi = phi + Math.PI;
+      log.innerHTML += `<span class="step">[Z gate]</span> Phase flip — <span class="ok">transversal</span><br>`;
+      break;
+    case 'H':
+      // Hadamard: swap X and Z axes
+      const newTheta = Math.acos(Math.sin(theta) * Math.cos(phi));
+      const newPhi = Math.atan2(Math.sin(theta) * Math.sin(phi), Math.cos(theta));
+      theta = newTheta;
+      phi = newPhi;
+      log.innerHTML += `<span class="step">[H gate]</span> Hadamard — <span class="ok">transversal</span><br>`;
+      break;
+    case 'S':
+      phi = phi + Math.PI/2;
+      log.innerHTML += `<span class="step">[S gate]</span> Phase gate — <span class="ok">transversal</span><br>`;
+      break;
+    case 'T':
+      phi = phi + Math.PI/4;
+      log.innerHTML += `<span class="step">[T gate]</span> T gate — <span class="warn">requires magic state distillation!</span><br>`;
+      break;
+  }
+  
+  // Normalize
+  while (phi > Math.PI * 2) phi -= Math.PI * 2;
+  while (phi < 0) phi += Math.PI * 2;
+  if (theta < 0) { theta = -theta; phi += Math.PI; }
+  if (theta > Math.PI) { theta = 2*Math.PI - theta; phi += Math.PI; }
+  
+  blochState.theta = theta;
+  blochState.phi = phi;
+  
+  log.scrollTop = log.scrollHeight;
+  updateBlochDisplay();
+  drawBloch();
+}
+
+function updateBlochDisplay() {
+  const { theta, phi } = blochState;
+  const alpha = Math.cos(theta/2);
+  const beta = Math.sin(theta/2);
+  
+  document.getElementById('blochTheta').textContent = `${(theta * 180 / Math.PI).toFixed(1)}°`;
+  document.getElementById('blochPhi').textContent = `${(phi * 180 / Math.PI).toFixed(1)}°`;
+  
+  const aStr = alpha.toFixed(3);
+  const bReal = (beta * Math.cos(phi)).toFixed(3);
+  const bImag = (beta * Math.sin(phi)).toFixed(3);
+  let betaStr = '';
+  if (Math.abs(parseFloat(bImag)) < 0.001) betaStr = bReal;
+  else if (Math.abs(parseFloat(bReal)) < 0.001) betaStr = `${bImag}i`;
+  else betaStr = `(${bReal}+${bImag}i)`;
+  
+  document.getElementById('stateVec').innerHTML = `|ψ⟩ = ${aStr}|0⟩ + ${betaStr}|1⟩`;
+  
+  updateBlochErr();
+}
+
+function updateBlochErr() {
+  const p = parseInt(document.getElementById('blochErrRate').value) / 100;
+  const d = parseInt(document.getElementById('blochDist').value);
+  document.getElementById('blochErrVal').textContent = `${(p*100).toFixed(0)}%`;
+  
+  // Fidelity without EC: (1-p)^(d*d)
+  const fNoEC = Math.pow(1 - p, d*d);
+  // Fidelity with EC: approximate using threshold formula
+  const pTh = 0.01;
+  let fEC;
+  if (p < pTh) {
+    const suppressionFactor = Math.pow(p / pTh, Math.ceil(d/2));
+    fEC = 1 - suppressionFactor;
+  } else {
+    fEC = Math.max(0, 1 - Math.pow(p / pTh, 0.5));
+  }
+  
+  document.getElementById('blochFidelity').textContent = `${(fEC * 100).toFixed(1)}%`;
+  document.getElementById('blochNoEC').textContent = `${(fNoEC * 100).toFixed(1)}%`;
+  drawBloch();
+}
+
+function drawBloch() {
+  const canvas = document.getElementById('blochCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const cx = w/2, cy = h/2, R = 180;
+  const { theta, phi, rotX, rotY } = blochState;
+  
+  // 3D projection helpers
+  function project(x3, y3, z3) {
+    // Rotate around Y axis
+    let x = x3 * Math.cos(rotY) + z3 * Math.sin(rotY);
+    let z = -x3 * Math.sin(rotY) + z3 * Math.cos(rotY);
+    let y = y3;
+    // Rotate around X axis
+    let y2 = y * Math.cos(rotX) - z * Math.sin(rotX);
+    let z2 = y * Math.sin(rotX) + z * Math.cos(rotX);
+    return { x: cx + x * R, y: cy - y2 * R, z: z2 };
+  }
+  
+  // Draw sphere wireframe
+  ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+  ctx.lineWidth = 0.5;
+  
+  // Latitude circles
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const r = Math.cos(lat * Math.PI / 180);
+    const h3 = Math.sin(lat * Math.PI / 180);
+    ctx.beginPath();
+    for (let a = 0; a <= 360; a += 5) {
+      const rad = a * Math.PI / 180;
+      const p = project(r * Math.cos(rad), h3, r * Math.sin(rad));
+      if (a === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+  
+  // Longitude circles
+  for (let lon = 0; lon < 180; lon += 30) {
+    const rad = lon * Math.PI / 180;
+    ctx.beginPath();
+    for (let a = 0; a <= 360; a += 5) {
+      const aRad = a * Math.PI / 180;
+      const p = project(Math.sin(aRad) * Math.cos(rad), Math.cos(aRad), Math.sin(aRad) * Math.sin(rad));
+      if (a === 0) ctx.moveTo(p.x, p.y);
+      else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+  
+  // Main equator
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let a = 0; a <= 360; a += 2) {
+    const rad = a * Math.PI / 180;
+    const p = project(Math.cos(rad), 0, Math.sin(rad));
+    if (a === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  }
+  ctx.stroke();
+  
+  // Axes
+  const axes = [
+    { dir: [1,0,0], label: '+X', color: '#ef4444' },
+    { dir: [-1,0,0], label: '-X', color: '#ef444466' },
+    { dir: [0,1,0], label: '|0⟩', color: '#10b981' },
+    { dir: [0,-1,0], label: '|1⟩', color: '#ef4444' },
+    { dir: [0,0,1], label: '+Y', color: '#3b82f6' },
+    { dir: [0,0,-1], label: '-Y', color: '#3b82f666' },
+  ];
+  
+  for (const ax of axes) {
+    const p0 = project(0, 0, 0);
+    const p1 = project(ax.dir[0]*1.15, ax.dir[1]*1.15, ax.dir[2]*1.15);
+    ctx.strokeStyle = ax.color;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ctx.moveTo(p0.x, p0.y);
+    ctx.lineTo(p1.x, p1.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    
+    ctx.fillStyle = ax.color;
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(ax.label, p1.x, p1.y - 6);
+  }
+  
+  // State vector
+  const sx = Math.sin(theta) * Math.cos(phi);
+  const sy = Math.cos(theta);
+  const sz = Math.sin(theta) * Math.sin(phi);
+  
+  const sp = project(sx, sy, sz);
+  const origin = project(0, 0, 0);
+  
+  // Vector line
+  const grad = ctx.createLinearGradient(origin.x, origin.y, sp.x, sp.y);
+  grad.addColorStop(0, 'rgba(168,85,247,0.3)');
+  grad.addColorStop(1, '#a855f7');
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(origin.x, origin.y);
+  ctx.lineTo(sp.x, sp.y);
+  ctx.stroke();
+  
+  // State point
+  const spGrad = ctx.createRadialGradient(sp.x, sp.y, 0, sp.x, sp.y, 10);
+  spGrad.addColorStop(0, '#e9d5ff');
+  spGrad.addColorStop(0.5, '#a855f7');
+  spGrad.addColorStop(1, '#7c3aed');
+  ctx.fillStyle = spGrad;
+  ctx.beginPath();
+  ctx.arc(sp.x, sp.y, 8, 0, Math.PI*2);
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  
+  // Error cloud visualization
+  const p = parseInt(document.getElementById('blochErrRate').value) / 100;
+  if (p > 0) {
+    ctx.fillStyle = `rgba(239,68,68,${Math.min(0.3, p*3)})`;
+    for (let i = 0; i < 30; i++) {
+      const jitterTheta = theta + (Math.random() - 0.5) * p * 4;
+      const jitterPhi = phi + (Math.random() - 0.5) * p * 4;
+      const jx = Math.sin(jitterTheta) * Math.cos(jitterPhi);
+      const jy = Math.cos(jitterTheta);
+      const jz = Math.sin(jitterTheta) * Math.sin(jitterPhi);
+      const jp = project(jx, jy, jz);
+      ctx.beginPath();
+      ctx.arc(jp.x, jp.y, 2, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+  
+  // Drag interaction
+  canvas.onmousedown = function(e) {
+    blochDrag = { x: e.clientX, y: e.clientY };
+  };
+  canvas.onmousemove = function(e) {
+    if (!blochDrag) return;
+    const dx = e.clientX - blochDrag.x;
+    const dy = e.clientY - blochDrag.y;
+    blochState.rotY += dx * 0.01;
+    blochState.rotX += dy * 0.01;
+    blochDrag = { x: e.clientX, y: e.clientY };
+    drawBloch();
+  };
+  canvas.onmouseup = function() { blochDrag = null; };
+  canvas.onmouseleave = function() { blochDrag = null; };
+}
+// ========== CODE ZOO (Module 5) ==========
+let zooActive = 'surface';
+
+function showZooCode(code) {
+  zooActive = code;
+  ['zooSurface','zooSteane','zooShor','zooToric','zooColor'].forEach(id => {
+    document.getElementById(id).classList.remove('active');
+  });
+  document.getElementById('zoo' + code.charAt(0).toUpperCase() + code.slice(1)).classList.add('active');
+  drawZooCodeCanvas();
+}
+
+function drawZooChart() {
+  const canvas = document.getElementById('zooChart');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const margin = { top: 40, right: 30, bottom: 50, left: 70 };
+  const plotW = w - margin.left - margin.right;
+  const plotH = h - margin.top - margin.bottom;
+  
+  // Axes
+  ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(margin.left, margin.top);
+  ctx.lineTo(margin.left, margin.top + plotH);
+  ctx.lineTo(margin.left + plotW, margin.top + plotH);
+  ctx.stroke();
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = '11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Qubit Overhead (n for d=5)', margin.left + plotW/2, h - 8);
+  ctx.save();
+  ctx.translate(15, margin.top + plotH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillText('Error Threshold (%)', 0, 0);
+  ctx.restore();
+  
+  // Data points: [name, n(d=5), threshold%, color, radius]
+  const codes = [
+    ['Surface', 25, 1.0, '#6366f1', 18],
+    ['Steane', 7, 0.1, '#ec4899', 12],
+    ['Shor', 9, 0.05, '#f59e0b', 10],
+    ['Toric', 50, 1.0, '#06b6d4', 16],
+    ['Color', 25, 0.8, '#10b981', 15],
+  ];
+  
+  const maxN = 60;
+  const maxT = 1.2;
+  
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.04)';
+  for (let i = 1; i <= 5; i++) {
+    const y = margin.top + plotH * (1 - (i*0.2)/maxT);
+    ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + plotW, y); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText(`${(i*0.2).toFixed(1)}%`, margin.left - 8, y + 3);
+  }
+  
+  for (const [name, n, threshold, color, radius] of codes) {
+    const x = margin.left + (n / maxN) * plotW;
+    const y = margin.top + plotH * (1 - threshold / maxT);
+    
+    // Glow
+    ctx.fillStyle = color + '22';
+    ctx.beginPath();
+    ctx.arc(x, y, radius + 8, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Bubble
+    const grad = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    grad.addColorStop(0, color + 'cc');
+    grad.addColorStop(1, color + '66');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI*2);
+    ctx.fill();
+    
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    
+    // Label
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(name, x, y - radius - 6);
+  }
+  
+  ctx.fillStyle = 'rgba(255,255,255,0.4)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('QEC Code Comparison — Overhead vs Threshold', margin.left, margin.top - 15);
+}
+
+function drawZooCodeCanvas() {
+  const canvas = document.getElementById('zooCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const cx = w/2, cy = h/2;
+  
+  switch(zooActive) {
+    case 'surface': drawSurfaceZoo(ctx, cx, cy, w, h); break;
+    case 'steane': drawSteaneZoo(ctx, cx, cy, w, h); break;
+    case 'shor': drawShorZoo(ctx, cx, cy, w, h); break;
+    case 'toric': drawToricZoo(ctx, cx, cy, w, h); break;
+    case 'color': drawColorZoo(ctx, cx, cy, w, h); break;
+  }
+}
+
+function drawSurfaceZoo(ctx, cx, cy, w, h) {
+  const d = 3, margin = 60;
+  const cellW = (w - 2*margin) / d;
+  const cellH = (h - 2*margin) / d;
+  
+  // Title
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Rotated Surface Code [[9, 1, 3]]', cx, 20);
+  
+  // Plaquettes
+  for (let r = 0; r < d-1; r++) {
+    for (let c = 0; c < d-1; c++) {
+      const isX = (r+c)%2===0;
+      const x = margin + c*cellW + cellW/2;
+      const y = margin + r*cellH + cellH/2 + 15;
+      ctx.fillStyle = isX ? 'rgba(244,114,182,0.15)' : 'rgba(52,211,153,0.15)';
+      ctx.strokeStyle = isX ? 'rgba(244,114,182,0.4)' : 'rgba(52,211,153,0.4)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.rect(x-cellW/2+3, y-cellH/2+3, cellW-6, cellH-6);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = isX ? '#f472b6' : '#34d399';
+      ctx.font = 'bold 14px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(isX ? 'X' : 'Z', x, y+5);
+    }
+  }
+  
+  // Qubits
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c*cellW + cellW/2;
+      const y = margin + r*cellH + cellH/2 + 15;
+      ctx.fillStyle = '#6366f1';
+      ctx.beginPath();
+      ctx.arc(x, y, 10, 0, Math.PI*2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`q${r*d+c}`, x, y);
+    }
+  }
+}
+
+function drawSteaneZoo(ctx, cx, cy, w, h) {
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Steane Code [[7, 1, 3]] — Based on Fano Plane', cx, 20);
+  
+  // Draw Fano plane (7 points, 7 lines)
+  const R = 90;
+  const pts = [];
+  // Outer triangle
+  for (let i = 0; i < 3; i++) {
+    const angle = -Math.PI/2 + i * 2*Math.PI/3;
+    pts.push([cx + R*1.3*Math.cos(angle), cy + R*1.3*Math.sin(angle) + 20]);
+  }
+  // Inner triangle (midpoints)
+  for (let i = 0; i < 3; i++) {
+    const angle = -Math.PI/2 + i * 2*Math.PI/3 + Math.PI/3;
+    pts.push([cx + R*0.65*Math.cos(angle), cy + R*0.65*Math.sin(angle) + 20]);
+  }
+  // Center
+  pts.push([cx, cy + 20]);
+  
+  // Lines (stabilizers)
+  const lines = [[0,1,3],[1,2,4],[2,0,5],[0,4,6],[1,5,6],[2,3,6],[3,4,5]];
+  const lineColors = ['#f472b6','#f472b6','#f472b6','#34d399','#34d399','#34d399','#f59e0b'];
+  
+  lines.forEach((line, li) => {
+    ctx.strokeStyle = lineColors[li] + '66';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(pts[line[0]][0], pts[line[0]][1]);
+    ctx.lineTo(pts[line[1]][0], pts[line[1]][1]);
+    ctx.lineTo(pts[line[2]][0], pts[line[2]][1]);
+    if (li === 6) {
+      // Inner circle for last line
+    } else {
+      ctx.closePath();
+    }
+    ctx.stroke();
+  });
+  
+  // Center circle for the inner line
+  ctx.strokeStyle = '#f59e0b66';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy + 20, R*0.65, 0, Math.PI*2);
+  ctx.stroke();
+  
+  // Points
+  pts.forEach((p, i) => {
+    ctx.fillStyle = '#ec4899';
+    ctx.beginPath();
+    ctx.arc(p[0], p[1], 12, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${i+1}`, p[0], p[1]);
+  });
+}
+
+function drawShorZoo(ctx, cx, cy, w, h) {
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Shor Code [[9, 1, 3]] — Concatenated Code', cx, 20);
+  
+  // 3 blocks of 3 qubits
+  const blockW = 130, blockH = 180;
+  const startX = cx - 1.5*blockW - 10;
+  const startY = 50;
+  
+  for (let b = 0; b < 3; b++) {
+    const bx = startX + b * (blockW + 20);
+    
+    // Block outline
+    ctx.strokeStyle = 'rgba(245,158,11,0.3)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4,4]);
+    ctx.strokeRect(bx, startY, blockW, blockH);
+    ctx.setLineDash([]);
+    
+    ctx.fillStyle = 'rgba(245,158,11,0.15)';
+    ctx.fillRect(bx, startY, blockW, blockH);
+    
+    ctx.fillStyle = '#f59e0b';
+    ctx.font = '10px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`Block ${b+1} (phase)`, bx + blockW/2, startY + blockH + 15);
+    
+    // 3 qubits per block
+    for (let q = 0; q < 3; q++) {
+      const qx = bx + blockW/2;
+      const qy = startY + 30 + q * 55;
+      
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(qx, qy, 14, 0, Math.PI*2);
+      ctx.fill();
+      
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`q${b*3+q+1}`, qx, qy);
+      
+      // Bit-flip connections within block
+      if (q < 2) {
+        ctx.strokeStyle = 'rgba(245,158,11,0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(qx, qy + 14);
+        ctx.lineTo(qx, qy + 41);
+        ctx.stroke();
+      }
+    }
+  }
+  
+  // Phase connections between blocks
+  for (let b = 0; b < 2; b++) {
+    const x1 = startX + b * (blockW + 20) + blockW;
+    const x2 = startX + (b+1) * (blockW + 20);
+    const y = startY + blockH/2;
+    ctx.strokeStyle = 'rgba(168,85,247,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.lineTo(x2, y);
+    ctx.stroke();
+  }
+}
+
+function drawToricZoo(ctx, cx, cy, w, h) {
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Toric Code [[2d², 2, d]] — Periodic Boundary Conditions', cx, 20);
+  
+  const d = 4, margin = 60;
+  const cellW = (w - 2*margin) / d;
+  const cellH = (h - 2*margin - 30) / d;
+  const offy = 35;
+  
+  // Periodic boundary arrows
+  ctx.strokeStyle = 'rgba(6,182,212,0.4)';
+  ctx.lineWidth = 1.5;
+  
+  // Top-bottom identification
+  for (let c = 0; c < d; c++) {
+    const x = margin + c*cellW + cellW/2;
+    ctx.setLineDash([3,3]);
+    ctx.beginPath();
+    ctx.moveTo(x, offy + margin - 15);
+    ctx.lineTo(x, offy + margin - 5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x, offy + margin + d*cellH + 5);
+    ctx.lineTo(x, offy + margin + d*cellH + 15);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  
+  // Plaquettes
+  for (let r = 0; r < d; r++) {
+    for (let c = 0; c < d; c++) {
+      const x = margin + c*cellW;
+      const y = offy + margin + r*cellH;
+      const isX = (r+c)%2===0;
+      ctx.fillStyle = isX ? 'rgba(244,114,182,0.08)' : 'rgba(52,211,153,0.08)';
+      ctx.fillRect(x+2, y+2, cellW-4, cellH-4);
+    }
+  }
+  
+  // Edges (qubits live on edges)
+  for (let r = 0; r <= d; r++) {
+    for (let c = 0; c <= d; c++) {
+      const x = margin + c*cellW;
+      const y = offy + margin + r*cellH;
+      
+      // Horizontal edge
+      if (c < d) {
+        const ex = x + cellW/2;
+        const ey = y;
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6, 0, Math.PI*2);
+        ctx.fill();
+      }
+      // Vertical edge
+      if (r < d) {
+        const ex = x;
+        const ey = y + cellH/2;
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(ex, ey, 6, 0, Math.PI*2);
+        ctx.fill();
+      }
+      
+      // Vertex
+      ctx.fillStyle = 'rgba(255,255,255,0.2)';
+      ctx.beginPath();
+      ctx.arc(x, y, 3, 0, Math.PI*2);
+      ctx.fill();
+    }
+  }
+}
+
+function drawColorZoo(ctx, cx, cy, w, h) {
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.font = '12px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Color Code — 3-Colorable Lattice (Triangular)', cx, 20);
+  
+  // Draw a triangular color code lattice
+  const R = 100;
+  const colors = ['#ef4444', '#10b981', '#3b82f6'];
+  const offy = 30;
+  
+  // Hexagonal layout for distance-3 color code
+  const hexPts = [];
+  // Center
+  hexPts.push({ x: cx, y: cy + offy, c: 0 });
+  // Inner ring
+  for (let i = 0; i < 6; i++) {
+    const angle = i * Math.PI/3 - Math.PI/6;
+    hexPts.push({ x: cx + 50*Math.cos(angle), y: cy + offy + 50*Math.sin(angle), c: (i%3) });
+  }
+  
+  // Faces (plaquettes)
+  const faces = [
+    [0,1,2], [0,2,3], [0,3,4], [0,4,5], [0,5,6], [0,6,1]
+  ];
+  
+  faces.forEach((face, fi) => {
+    ctx.fillStyle = colors[fi % 3] + '15';
+    ctx.strokeStyle = colors[fi % 3] + '40';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(hexPts[face[0]].x, hexPts[face[0]].y);
+    ctx.lineTo(hexPts[face[1]].x, hexPts[face[1]].y);
+    ctx.lineTo(hexPts[face[2]].x, hexPts[face[2]].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+  
+  // Edges
+  ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i <= 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(hexPts[0].x, hexPts[0].y);
+    ctx.lineTo(hexPts[i].x, hexPts[i].y);
+    ctx.stroke();
+    const next = i === 6 ? 1 : i + 1;
+    ctx.beginPath();
+    ctx.moveTo(hexPts[i].x, hexPts[i].y);
+    ctx.lineTo(hexPts[next].x, hexPts[next].y);
+    ctx.stroke();
+  }
+  
+  // Vertices
+  hexPts.forEach((p, i) => {
+    ctx.fillStyle = colors[p.c];
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 12, 0, Math.PI*2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`${i+1}`, p.x, p.y);
+  });
+  
+  // Legend
+  ctx.font = '10px sans-serif';
+  ctx.textAlign = 'left';
+  colors.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.fillRect(20, h - 60 + i*18, 10, 10);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.fillText(['Red faces', 'Green faces', 'Blue faces'][i], 36, h - 52 + i*18);
+  });
+}
+
+function drawTimeline() {
+  const canvas = document.getElementById('timelineCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  
+  const events = [
+    { year: 1995, label: "Shor's 9-qubit code", color: '#f59e0b' },
+    { year: 1996, label: "Steane [[7,1,3]]", color: '#ec4899' },
+    { year: 1997, label: "Threshold theorem", color: '#a855f7' },
+    { year: 1998, label: "Toric code (Kitaev)", color: '#06b6d4' },
+    { year: 2002, label: "Surface code", color: '#6366f1' },
+    { year: 2006, label: "Color codes", color: '#10b981' },
+    { year: 2012, label: "MWPM decoder", color: '#3b82f6' },
+    { year: 2014, label: "Union-Find decoder", color: '#ef4444' },
+    { year: 2023, label: "Google QEC milestone", color: '#f59e0b' },
+    { year: 2025, label: "AlphaQubit (Google)", color: '#10b981' },
+    { year: 2026, label: "NVIDIA Ising QEC AI", color: '#a855f7' },
+  ];
+  
+  const margin = 40;
+  const lineY = h / 2;
+  const minYear = 1994, maxYear = 2027;
+  const scale = (w - 2*margin) / (maxYear - minYear);
+  
+  // Timeline line
+  ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(margin, lineY);
+  ctx.lineTo(w - margin, lineY);
+  ctx.stroke();
+  
+  events.forEach((ev, i) => {
+    const x = margin + (ev.year - minYear) * scale;
+    const above = i % 2 === 0;
+    const dy = above ? -35 : 35;
+    
+    // Tick
+    ctx.strokeStyle = ev.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, lineY);
+    ctx.lineTo(x, lineY + dy * 0.5);
+    ctx.stroke();
+    
+    // Dot
+    ctx.fillStyle = ev.color;
+    ctx.beginPath();
+    ctx.arc(x, lineY, 4, 0, Math.PI*2);
+    ctx.fill();
+    
+    // Label
+    ctx.fillStyle = ev.color;
+    ctx.font = 'bold 9px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ev.year.toString(), x, lineY + dy * 0.7 + (above ? 3 : 0));
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.font = '8px sans-serif';
+    ctx.fillText(ev.label, x, lineY + dy * 0.7 + (above ? -10 : 12));
+  });
+}
+
+// ========== INITIALIZATION ==========
+window.addEventListener('load', () => {
+  buildSurfaceCode();
+});
+</script>
+</body>
+</html>
